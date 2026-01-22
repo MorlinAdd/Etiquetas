@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Etiquetas — POR HORA (Mobile)</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#151924; --line:#2a3142;
+      --text:#e9ecf5; --muted:#9aa3ba;
+      --good:#2bd576; --bad:#ff5a6a; --warn:#ffcc66;
+      --btn:#232a3a; --btn2:#1b2130; --focus:#6aa7ff;
+      --shadow:0 12px 30px rgba(0,0,0,.35); --radius:16px;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background: radial-gradient(900px 600px at 20% 0%, #18203a 0%, var(--bg) 60%);
+      color:var(--text);
+    }
+    header{
+      padding:14px 14px 12px;
+      position:sticky; top:0; z-index:10;
+      background:rgba(15,17,21,.9);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    .wrap{max-width:860px;margin:0 auto;}
+    h1{font-size:16px;margin:0 0 6px;}
+    .sub{font-size:12px;color:var(--muted);line-height:1.35;}
+
+    .grid{padding:12px;display:grid;gap:12px;}
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .head{
+      padding:12px;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      border-bottom:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+    }
+    .head strong{font-size:13px;}
+    .content{padding:12px;}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;}
+    .field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:150px;}
+    label{font-size:12px;color:var(--muted);}
+
+    input, select, textarea{
+      width:100%;
+      background: rgba(0,0,0,.25);
+      border:1px solid var(--line);
+      color:var(--text);
+      padding: 12px 12px;
+      border-radius: 14px;
+      outline:none;
+      font-size: 16px;
+    }
+    input:focus, select:focus, textarea:focus{
+      border-color: var(--focus);
+      box-shadow: 0 0 0 3px rgba(106,167,255,.15);
+    }
+    textarea{min-height:80px;resize:vertical;font-size:14px;}
+
+    .btns{display:flex;gap:10px;flex-wrap:wrap;}
+    button{
+      border:1px solid var(--line);
+      background: var(--btn);
+      color:var(--text);
+      padding: 12px 14px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight:800;
+      font-size: 14px;
+      flex:1;
+      min-width: 140px;
+    }
+    button.secondary{background:var(--btn2);}
+    button.good{background: rgba(43,213,118,.12); border-color: rgba(43,213,118,.4);}
+    button.danger{background: rgba(255,90,106,.12); border-color: rgba(255,90,106,.4);}
+
+    .pill{
+      display:inline-flex;align-items:center;gap:6px;
+      border:1px solid var(--line);
+      padding:4px 10px;border-radius:999px;
+      font-size:12px;color:var(--muted);
+      background: rgba(0,0,0,.18);
+      white-space:nowrap;
+    }
+    .pill.good{border-color:rgba(43,213,118,.35);color:#bff6d4;background:rgba(43,213,118,.08);}
+    .pill.bad{border-color:rgba(255,90,106,.45);color:#ffd0d6;background:rgba(255,90,106,.10);}
+    .pill.warn{border-color:rgba(255,204,102,.45);color:#ffe9b8;background:rgba(255,204,102,.10);}
+
+    .hint{font-size:12px;color:var(--muted);line-height:1.35;margin-top:8px;}
+    .divider{height:1px;background:rgba(42,49,66,.7);margin:10px 0;}
+
+    .mesaCard{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      padding:12px;
+      background: rgba(0,0,0,.18);
+      display:grid;
+      gap:10px;
+    }
+    .top{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+    }
+    .left{display:flex;flex-direction:column;gap:2px;}
+    .left b{font-size:14px;}
+    .left span{font-size:12px;color:var(--muted);}
+    .miniRow{display:flex;gap:10px;flex-wrap:wrap;}
+    .mini{flex:1;min-width:130px;}
+    .mono{font-variant-numeric: tabular-nums;}
+
+    .justBox{
+      border:1px solid rgba(255,204,102,.35);
+      background: rgba(255,204,102,.07);
+      border-radius: 14px;
+      padding: 10px;
+      display:grid;
+      gap:8px;
+    }
+    .toggleRow{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+      color:var(--muted);font-size:12px;
+    }
+    .toggleRow input{width:auto; transform: scale(1.2);}
+    .hidden{display:none !important;}
+
+    .footer{padding:0 12px 18px;color:var(--muted);font-size:12px;max-width:860px;margin:0 auto;}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Controle de Etiquetas — POR HORA</h1>
+    <div class="sub">
+      Escolha o <b>horário</b> e lance a produção de cada mesa naquele horário.
+      (Produção + Acréscimo = Total da hora)
+    </div>
+  </div>
+</header>
+
+<div class="grid wrap">
+  <section class="card">
+    <div class="head">
+      <strong>Configuração + Horário</strong>
+      <span class="pill" id="pillInfo">0 mesas • 0 horários</span>
+    </div>
+    <div class="content">
+      <div class="row">
+        <div class="field">
+          <label>Horário (para editar agora)</label>
+          <select id="slotPicker"></select>
+        </div>
+        <div class="field">
+          <label>Meta por hora</label>
+          <input id="targetPerHour" type="number" min="0" value="100"/>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <div class="field">
+          <label>Início</label>
+          <input id="startTime" type="text" value="07:00"/>
+        </div>
+        <div class="field">
+          <label>Fim</label>
+          <input id="endTime" type="text" value="17:05"/>
+        </div>
+        <div class="field">
+          <label>Almoço (início)</label>
+          <input id="lunchStart" type="text" value="12:00"/>
+        </div>
+        <div class="field">
+          <label>Almoço (fim)</label>
+          <input id="lunchEnd" type="text" value="13:00"/>
+        </div>
+        <div class="field">
+          <label>Último horário proporcional?</label>
+          <select id="proportionalLast">
+            <option value="yes" selected>Sim</option>
+            <option value="no">Não</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btns" style="margin-top:10px;">
+        <button class="good" id="btnApply">Aplicar horários</button>
+        <button class="secondary" id="btnPrev">⬅ Hora anterior</button>
+        <button class="secondary" id="btnNext">Próxima hora ➡</button>
+        <button class="secondary" id="btnAddMesa">+ Adicionar mesa</button>
+        <button class="secondary" id="btnExport">Exportar (copiar)</button>
+        <button class="danger" id="btnReset">Zerar</button>
+      </div>
+
+      <div class="hint">
+        Dica: use “Hora anterior / Próxima hora” pra lançar rápido sem ficar procurando no seletor.
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <strong id="workTitle">Lançamento do horário</strong>
+      <span class="pill" id="pillWork">Meta: 100</span>
+    </div>
+    <div class="content" id="workArea"></div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <strong>Resumo rápido do dia</strong>
+      <span class="pill" id="pillTotalGeral">Total geral: 0</span>
+    </div>
+    <div class="content" id="summaryArea"></div>
+  </section>
+</div>
+
+<div class="footer">
+  Se quiser depois: exportar Excel/CSV e salvar online (pra vários celulares ao mesmo tempo).
+</div>
+
+<script>
+(() => {
+  const LS_KEY = "etiquetas_mobile_porhora_v1";
+  const $ = (id)=>document.getElementById(id);
+
+  function clampInt(v,min=0,max=1e9){
+    v = Number(v);
+    if(!Number.isFinite(v)) return min;
+    v = Math.floor(v);
+    return Math.max(min, Math.min(max, v));
+  }
+  function pad2(n){ return String(n).padStart(2,"0"); }
+  function parseHHMM(s){
+    const m = String(s||"").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if(!m) return null;
+    const hh=Number(m[1]), mm=Number(m[2]);
+    if(!Number.isFinite(hh)||!Number.isFinite(mm)||hh<0||hh>23||mm<0||mm>59) return null;
+    return hh*60+mm;
+  }
+  function fmt(mins){ return `${pad2(Math.floor(mins/60))}:${pad2(mins%60)}`; }
+  function escapeHtml(s){
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function buildSlots(cfg){
+    const s=parseHHMM(cfg.startTime), e=parseHHMM(cfg.endTime);
+    const ls=parseHHMM(cfg.lunchStart), le=parseHHMM(cfg.lunchEnd);
+    if([s,e,ls,le].some(v=>v===null)) throw new Error("Use horários HH:MM (ex.: 07:00).");
+    if(e<=s) throw new Error("Fim precisa ser maior que início.");
+    if(le<=ls) throw new Error("Almoço fim precisa ser maior que início.");
+
+    const slots=[];
+    let t=s;
+    while(t<e){
+      let next=t+60; if(next>e) next=e;
+
+      if(t>=ls && t<le){ t=le; continue; }
+      if(t<ls && next>ls){
+        slots.push({start:t,end:ls});
+        t=le; continue;
+      }
+      slots.push({start:t,end:next});
+      t=next;
+      if(t>=ls && t<le) t=le;
+    }
+
+    const target = clampInt(cfg.targetPerHour,0,1000000);
+    const prop = cfg.proportionalLast==="yes";
+
+    return slots.map((sl,i)=>{
+      const minutes = sl.end-sl.start;
+      let expected = target;
+      if(prop && minutes<60) expected = Math.round(target*(minutes/60));
+      return { id:`slot_${i}`, label:`${fmt(sl.start)}–${fmt(sl.end)}`, expected };
+    });
+  }
+
+  function defaultState(){
+    return {
+      cfg:{
+        startTime:"07:00", endTime:"17:05",
+        lunchStart:"12:00", lunchEnd:"13:00",
+        targetPerHour:100, proportionalLast:"yes"
+      },
+      slots:[],
+      selectedSlotId:null,
+      mesas:[]
+    };
+  }
+
+  function load(){
+    try{
+      const raw=localStorage.getItem(LS_KEY);
+      if(!raw) return null;
+      const d=JSON.parse(raw);
+      return d && typeof d==="object" ? d : null;
+    }catch{return null;}
+  }
+  let state = load() || defaultState();
+  function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+  function ensureSlots(){
+    state.slots = buildSlots(state.cfg);
+    if(!state.selectedSlotId || !state.slots.some(s=>s.id===state.selectedSlotId)){
+      state.selectedSlotId = state.slots[0]?.id || null;
+    }
+    for(const m of state.mesas){
+      for(const sl of state.slots){
+        if(!m.entries[sl.id]){
+          m.entries[sl.id] = { qty:0, extra:0, breakdown:false, note:"" };
+        }
+      }
+    }
+  }
+
+  function syncCfgInputs(){
+    $("startTime").value = state.cfg.startTime;
+    $("endTime").value = state.cfg.endTime;
+    $("lunchStart").value = state.cfg.lunchStart;
+    $("lunchEnd").value = state.cfg.lunchEnd;
+    $("targetPerHour").value = state.cfg.targetPerHour;
+    $("proportionalLast").value = state.cfg.proportionalLast;
+  }
+  function readCfgInputs(){
+    return {
+      startTime:$("startTime").value.trim(),
+      endTime:$("endTime").value.trim(),
+      lunchStart:$("lunchStart").value.trim(),
+      lunchEnd:$("lunchEnd").value.trim(),
+      targetPerHour: clampInt($("targetPerHour").value,0,1000000),
+      proportionalLast: $("proportionalLast").value
+    };
+  }
+
+  function status(total, expected, breakdown, note){
+    if(total>=expected) return {cls:"good", text:"Meta OK"};
+    if(breakdown || (note && note.trim())) return {cls:"warn", text:"Abaixo (just.)"};
+    return {cls:"bad", text:"Abaixo (sem just.)"};
+  }
+
+  function addMesa(){
+    if(state.mesas.length>=10){ alert("Limite 10 mesas."); return; }
+    const mesaNum = state.mesas.length + 1;
+    const mesa = {
+      id:`mesa_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      mesaNum,
+      dupla:"",
+      entries:{}
+    };
+    for(const sl of state.slots){
+      mesa.entries[sl.id] = { qty:0, extra:0, breakdown:false, note:"" };
+    }
+    state.mesas.push(mesa);
+    save();
+    renderAll();
+  }
+
+  function renderSlotPicker(){
+    const sp=$("slotPicker");
+    sp.innerHTML="";
+    for(const sl of state.slots){
+      const opt=document.createElement("option");
+      opt.value=sl.id;
+      opt.textContent = `${sl.label} (meta ${sl.expected})`;
+      if(sl.id===state.selectedSlotId) opt.selected=true;
+      sp.appendChild(opt);
+    }
+    sp.onchange = () => { state.selectedSlotId=sp.value; save(); renderWork(); };
+  }
+
+  function renderWork(){
+    const area = $("workArea");
+    area.innerHTML = "";
+
+    $("pillInfo").textContent = `${state.mesas.length} mesas • ${state.slots.length} horários`;
+    $("pillWork").textContent = `Meta: ${state.cfg.targetPerHour}`;
+
+    if(!state.slots.length){
+      area.innerHTML = `<div class="hint">Sem horários. Clique em “Aplicar horários”.</div>`;
+      return;
+    }
+    if(state.mesas.length===0){
+      area.innerHTML = `<div class="hint">Nenhuma mesa adicionada. Clique em “+ Adicionar mesa”.</div>`;
+      return;
+    }
+
+    const slot = state.slots.find(s=>s.id===state.selectedSlotId) || state.slots[0];
+    state.selectedSlotId = slot.id;
+
+    const head = document.createElement("div");
+    head.className = "pill";
+    head.innerHTML = `Editando horário: <span class="mono">${slot.label}</span> • Meta: <span class="mono">${slot.expected}</span>`;
+    area.appendChild(head);
+
+    area.appendChild(divider());
+
+    for(const m of state.mesas){
+      const e = m.entries[slot.id];
+      const total = clampInt(e.qty,0,1e9)+clampInt(e.extra,0,1e9);
+      const st = status(total, slot.expected, e.breakdown, e.note);
+
+      const card = document.createElement("div");
+      card.className = "mesaCard";
+
+      const top = document.createElement("div");
+      top.className = "top";
+      top.innerHTML = `
+        <div class="left">
+          <b>Mesa ${m.mesaNum}</b>
+          <span>Dupla: ${escapeHtml(m.dupla || "—")}</span>
+        </div>
+        <span class="pill ${st.cls}" data-role="pill">${st.text}</span>
+      `;
+
+      const duplaField = document.createElement("div");
+      duplaField.className = "field";
+      duplaField.innerHTML = `<label>Nome da dupla</label>`;
+      const duplaInput = document.createElement("input");
+      duplaInput.type="text";
+      duplaInput.placeholder="Ex.: Lúcia e Maria";
+      duplaInput.value = m.dupla || "";
+      duplaInput.oninput = () => {
+        m.dupla = duplaInput.value;
+        save();
+        top.querySelector(".left span").textContent = `Dupla: ${m.dupla || "—"}`;
+        renderSummary();
+      };
+      duplaField.appendChild(duplaInput);
+
+      const mini = document.createElement("div");
+      mini.className = "miniRow";
+      mini.innerHTML = `
+        <div class="field mini"><label>Produção (hora)</label></div>
+        <div class="field mini"><label>Acréscimo</label></div>
+        <div class="field mini"><label>Total</label></div>
+      `;
+
+      const prod = document.createElement("input");
+      prod.type="number"; prod.min="0";
+      prod.value = e.qty ?? 0;
+
+      const extra = document.createElement("input");
+      extra.type="number"; extra.min="0";
+      extra.value = e.extra ?? 0;
+
+      const totalBox = document.createElement("input");
+      totalBox.type="text"; totalBox.readOnly=true;
+      totalBox.classList.add("mono");
+      totalBox.value = String(total);
+
+      mini.children[0].appendChild(prod);
+      mini.children[1].appendChild(extra);
+      mini.children[2].appendChild(totalBox);
+
+      const just = document.createElement("div");
+      just.className = "justBox";
+      just.innerHTML = `
+        <div class="toggleRow">
+          <label style="display:flex;gap:10px;align-items:center;">
+            <input type="checkbox" ${e.breakdown ? "checked" : ""}/>
+            Máquina quebrou / mecânico
+          </label>
+          <span class="pill">Meta: <span class="mono">${slot.expected}</span></span>
+        </div>
+        <div class="field">
+          <label>Motivo (se precisar)</label>
+          <textarea placeholder="Ex.: Parou 20min aguardando mecânico..."></textarea>
+        </div>
+      `;
+      const chk = just.querySelector('input[type="checkbox"]');
+      const ta = just.querySelector("textarea");
+      ta.value = e.note || "";
+
+      function shouldShowJust(){
+        const t = clampInt(e.qty,0,1e9)+clampInt(e.extra,0,1e9);
+        if(t < slot.expected) return true;
+        if(e.breakdown) return true;
+        if((e.note||"").trim()) return true;
+        return false;
+      }
+
+      function refresh(all=true){
+        e.qty = clampInt(prod.value,0,1e9);
+        e.extra = clampInt(extra.value,0,1e9);
+        const t = e.qty + e.extra;
+
+        totalBox.value = String(t);
+
+        const st2 = status(t, slot.expected, e.breakdown, e.note);
+        const pill = top.querySelector('[data-role="pill"]');
+        pill.className = `pill ${st2.cls}`;
+        pill.textContent = st2.text;
+
+        just.classList.toggle("hidden", !shouldShowJust());
+
+        save();
+        if(all) renderSummary();
+      }
+
+      prod.oninput = () => refresh(true);
+      extra.oninput = () => refresh(true);
+      chk.onchange = () => { e.breakdown = chk.checked; refresh(true); };
+      ta.oninput = () => { e.note = ta.value; refresh(false); };
+
+      just.classList.toggle("hidden", !shouldShowJust());
+
+      const actions = document.createElement("div");
+      actions.className = "btns";
+      const btnRemove = document.createElement("button");
+      btnRemove.className = "danger";
+      btnRemove.textContent = "Remover mesa";
+      btnRemove.onclick = () => {
+        if(!confirm(`Remover Mesa ${m.mesaNum}?`)) return;
+        state.mesas = state.mesas.filter(x=>x.id!==m.id);
+        state.mesas.forEach((x,i)=>x.mesaNum=i+1);
+        save();
+        renderAll();
+      };
+      actions.appendChild(btnRemove);
+
+      card.appendChild(top);
+      card.appendChild(duplaField);
+      card.appendChild(mini);
+      card.appendChild(just);
+      card.appendChild(actions);
+
+      area.appendChild(card);
+    }
+
+    area.appendChild(helpNote("Troque o horário no seletor (ou use os botões) para editar outra hora."));
+  }
+
+  function divider(){ const d=document.createElement("div"); d.className="divider"; return d; }
+  function helpNote(text){ const d=document.createElement("div"); d.className="hint"; d.textContent=text; return d; }
+
+  function computeSummary(){
+    const metaDiaPorMesa = state.slots.reduce((a,s)=>a+s.expected,0);
+    let totalGeral=0;
+    const perMesa=[];
+    for(const m of state.mesas){
+      let totalDia=0;
+      for(const sl of state.slots){
+        const e = m.entries[sl.id] || {qty:0,extra:0,breakdown:false,note:""};
+        totalDia += clampInt(e.qty,0,1e9)+clampInt(e.extra,0,1e9);
+      }
+      totalGeral += totalDia;
+      perMesa.push({mesaNum:m.mesaNum, dupla:m.dupla||"—", totalDia});
+    }
+    perMesa.sort((a,b)=>a.mesaNum-b.mesaNum);
+    return {metaDiaPorMesa,totalGeral,perMesa};
+  }
+
+  function renderSummary(){
+    const area=$("summaryArea");
+    area.innerHTML="";
+    const sum=computeSummary();
+    $("pillTotalGeral").textContent = `Total geral: ${sum.totalGeral}`;
+
+    if(!state.mesas.length){
+      area.innerHTML = `<div class="hint">Adicione mesas para aparecer o resumo.</div>`;
+      return;
+    }
+
+    const meta=document.createElement("div");
+    meta.className="pill";
+    meta.innerHTML = `Meta do dia por mesa: <span class="mono">${sum.metaDiaPorMesa}</span>`;
+    area.appendChild(meta);
+
+    area.appendChild(divider());
+
+    for(const m of sum.perMesa){
+      const item=document.createElement("div");
+      item.className="mesaCard";
+      item.style.padding="10px";
+      item.innerHTML=`
+        <div class="top">
+          <div class="left">
+            <b>Mesa ${m.mesaNum}</b>
+            <span>${escapeHtml(m.dupla)}</span>
+          </div>
+          <span class="pill">Total dia: <span class="mono">${m.totalDia}</span></span>
+        </div>
+      `;
+      area.appendChild(item);
+    }
+
+    const hint=document.createElement("div");
+    hint.className="hint";
+    hint.textContent="Para ver ‘quantos fez em cada hora’, use Exportar: ele gera o relatório hora a hora.";
+    area.appendChild(hint);
+  }
+
+ function exportText(){
+  const sum = computeSummary();
+
+  const sep = "────────────────────────────────";
+  const lines = [];
+
+  const cfg = state.cfg;
+
+  const metaDiaPorMesa = state.slots.reduce((a,s)=>a+s.expected,0);
+
+  lines.push("📌 RELATÓRIO — ETIQUETAS (POR HORA)");
+  lines.push(sep);
+  lines.push(`🕒 Período: ${cfg.startTime}–${cfg.endTime}   |   🍽️ Almoço: ${cfg.lunchStart}–${cfg.lunchEnd}`);
+  lines.push(`🎯 Meta por hora: ${cfg.targetPerHour}   |   ⏱️ Horários: ${state.slots.length}   |   🧵 Mesas: ${state.mesas.length}`);
+  lines.push(`📅 Meta do dia (por mesa): ${metaDiaPorMesa}`);
+  lines.push(sep);
+  lines.push("");
+
+  // ====== HORA A HORA ======
+  lines.push("🧾 PRODUÇÃO HORA A HORA");
+  lines.push(sep);
+
+  for(const sl of state.slots){
+    lines.push(`⏰ ${sl.label}   (Meta: ${sl.expected})`);
+    lines.push("");
+
+    for(const m of state.mesas){
+      const e = m.entries[sl.id] || {qty:0, extra:0, breakdown:false, note:""};
+      const prod = clampInt(e.qty,0,1e9);
+      const extra = clampInt(e.extra,0,1e9);
+      const total = prod + extra;
+
+      const below = total < sl.expected;
+      const note = String(e.note || "").trim();
+      const justified = !!e.breakdown || note.length > 0;
+
+      let status = "✅ OK";
+      if(below && justified) status = "🟡 ABAIXO (JUST.)";
+      else if(below && !justified) status = "🔴 ABAIXO (SEM JUST.)";
+
+      const dupla = (m.dupla || "—").trim();
+
+      // Linha principal (bem legível)
+      lines.push(`• Mesa ${m.mesaNum} — ${dupla}`);
+      lines.push(`  Produção: ${prod}   |   Acréscimo: ${extra}   |   Total: ${total}`);
+      lines.push(`  Meta: ${sl.expected}   |   Status: ${status}`);
+
+      if(below && justified){
+        if(note){
+          lines.push(`  Motivo: ${note}`);
+        } else if(e.breakdown){
+          lines.push(`  Motivo: Máquina quebrou / mecânico`);
+        }
+      }
+
+      lines.push(""); // espaço entre mesas
+    }
+
+    lines.push(sep);
+  }
+
+  // ====== TOTAL POR MESA ======
+  lines.push("");
+  lines.push("📊 TOTAL DO DIA POR MESA");
+  lines.push(sep);
+
+  for(const m of sum.perMesa){
+    lines.push(`• Mesa ${m.mesaNum} — ${m.dupla}`);
+    lines.push(`  Total do dia: ${m.totalDia}`);
+    lines.push("");
+  }
+
+  lines.push(sep);
+  lines.push(`🏁 TOTAL GERAL DO DIA: ${sum.totalGeral}`);
+
+  return lines.join("\n");
+}
+
+  async function copyToClipboard(text){
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta=document.createElement("textarea");
+    ta.value=text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+
+  function applyCfg(){
+    try{
+      state.cfg = readCfgInputs();
+      ensureSlots();
+      save();
+      renderAll();
+    }catch(err){
+      alert(err.message || String(err));
+    }
+  }
+
+  function stepSlot(dir){
+    if(!state.slots.length) return;
+    const idx = state.slots.findIndex(s=>s.id===state.selectedSlotId);
+    const next = Math.max(0, Math.min(state.slots.length-1, idx + dir));
+    state.selectedSlotId = state.slots[next].id;
+    save();
+    renderSlotPicker();
+    renderWork();
+  }
+
+  function renderAll(){
+    renderSlotPicker();
+    renderWork();
+    renderSummary();
+    $("pillWork").textContent = `Meta: ${state.cfg.targetPerHour}`;
+    $("pillInfo").textContent = `${state.mesas.length} mesas • ${state.slots.length} horários`;
+    save();
+  }
+
+  $("btnApply").onclick = applyCfg;
+  $("btnAddMesa").onclick = addMesa;
+  $("btnPrev").onclick = () => stepSlot(-1);
+  $("btnNext").onclick = () => stepSlot(1);
+
+  $("btnExport").onclick = async () => {
+    const txt = exportText();
+    await copyToClipboard(txt);
+    alert("Relatório copiado! Cole no WhatsApp/Word.");
+  };
+
+  $("btnReset").onclick = () => {
+    if(!confirm("Apagar tudo?")) return;
+    state = defaultState();
+    syncCfgInputs();
+    try{ ensureSlots(); }catch{}
+    renderAll();
+  };
+
+  // init
+  syncCfgInputs();
+  try{ ensureSlots(); }catch{}
+  renderAll();
+})();
+</script>
+</body>
+</html>
