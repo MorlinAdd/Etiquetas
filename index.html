@@ -140,7 +140,8 @@
   <div class="wrap">
     <h1>Controle de Etiquetas — Por Hora</h1>
     <div class="sub">
-      Total da hora = <b>Produção + Acréscimo − Desconto</b>. Se ficar abaixo da meta e houver motivo, justifique.
+      Cada horário começa com uma <b>Base</b> (ex.: 100). Você só preenche <b>Acréscimo</b> e <b>Desconto</b>.
+      Total = Base + Acréscimo − Desconto.
     </div>
   </div>
 </header>
@@ -171,8 +172,12 @@
           <select id="slotPicker"></select>
         </div>
         <div class="field">
-          <label>Meta por hora (pode ser 100, 140, etc.)</label>
+          <label>Meta por hora (ex.: 100, 140...)</label>
           <input id="targetPerHour" type="number" min="0" value="100"/>
+        </div>
+        <div class="field">
+          <label>Base entregue por hora (preset)</label>
+          <input id="basePerHour" type="number" min="0" value="100"/>
         </div>
       </div>
 
@@ -212,7 +217,7 @@
       </div>
 
       <div class="hint">
-        Dica: use “Hora anterior / Próxima hora” pra lançar rápido no celular.
+        Base é automática por hora (preset). No lançamento você só mexe em Acréscimo e Desconto.
       </div>
     </div>
   </section>
@@ -240,7 +245,7 @@
 
 <script>
 (() => {
-  const LS_KEY = "etiquetas_mobile_porhora_v2_discount_setor_frente";
+  const LS_KEY = "etiquetas_porhora_v3_base_preset";
   const $ = (id)=>document.getElementById(id);
 
   function clampInt(v,min=0,max=1e9){
@@ -299,14 +304,13 @@
 
   function defaultState(){
     return {
-      info:{
-        sectorName:"",
-        lineLeadName:""
-      },
+      info:{ sectorName:"", lineLeadName:"" },
       cfg:{
         startTime:"07:00", endTime:"17:05",
         lunchStart:"12:00", lunchEnd:"13:00",
-        targetPerHour:100, proportionalLast:"yes"
+        targetPerHour:100,
+        basePerHour:100,
+        proportionalLast:"yes"
       },
       slots:[],
       selectedSlotId:null,
@@ -326,24 +330,36 @@
   function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
 
   function getEntryTotal(e){
-    const prod = clampInt(e.qty,0,1e9);
+    const base = clampInt(e.base,0,1e9);
     const extra = clampInt(e.extra,0,1e9);
     const disc = clampInt(e.discount,0,1e9);
-    return Math.max(0, prod + extra - disc);
+    return Math.max(0, base + extra - disc);
   }
 
-  function ensureSlots(){
+  function ensureSlotsAndEntries(){
     state.slots = buildSlots(state.cfg);
     if(!state.selectedSlotId || !state.slots.some(s=>s.id===state.selectedSlotId)){
       state.selectedSlotId = state.slots[0]?.id || null;
     }
+
+    // garante entries e garante base presetada (sem sobrescrever quem já tem base)
     for(const m of state.mesas){
       for(const sl of state.slots){
         if(!m.entries[sl.id]){
-          m.entries[sl.id] = { qty:0, extra:0, discount:0, breakdown:false, note:"" };
-        }else{
+          m.entries[sl.id] = {
+            base: clampInt(state.cfg.basePerHour,0,1e9),
+            extra:0,
+            discount:0,
+            breakdown:false,
+            note:""
+          };
+        } else {
           const e = m.entries[sl.id];
+          if(e.base === undefined || e.base === null) e.base = clampInt(state.cfg.basePerHour,0,1e9);
+          if(e.extra === undefined) e.extra = 0;
           if(e.discount === undefined) e.discount = 0;
+          if(e.breakdown === undefined) e.breakdown = false;
+          if(e.note === undefined) e.note = "";
         }
       }
     }
@@ -358,6 +374,7 @@
     $("lunchStart").value = state.cfg.lunchStart;
     $("lunchEnd").value = state.cfg.lunchEnd;
     $("targetPerHour").value = state.cfg.targetPerHour;
+    $("basePerHour").value = state.cfg.basePerHour;
     $("proportionalLast").value = state.cfg.proportionalLast;
   }
 
@@ -368,6 +385,7 @@
       lunchStart:$("lunchStart").value.trim(),
       lunchEnd:$("lunchEnd").value.trim(),
       targetPerHour: clampInt($("targetPerHour").value,0,1000000),
+      basePerHour: clampInt($("basePerHour").value,0,1000000),
       proportionalLast: $("proportionalLast").value
     };
   }
@@ -388,7 +406,13 @@
       entries:{}
     };
     for(const sl of state.slots){
-      mesa.entries[sl.id] = { qty:0, extra:0, discount:0, breakdown:false, note:"" };
+      mesa.entries[sl.id] = {
+        base: clampInt(state.cfg.basePerHour,0,1e9),
+        extra:0,
+        discount:0,
+        breakdown:false,
+        note:""
+      };
     }
     state.mesas.push(mesa);
     save();
@@ -432,18 +456,20 @@
 
     const head = document.createElement("div");
     head.className = "pill";
-    head.innerHTML = `Editando horário: <span class="mono">${slot.label}</span> • Meta: <span class="mono">${slot.expected}</span>`;
+    head.innerHTML = `Editando horário: <span class="mono">${slot.label}</span> • Meta: <span class="mono">${slot.expected}</span> • Base preset: <span class="mono">${state.cfg.basePerHour}</span>`;
     area.appendChild(head);
     area.appendChild(divider());
 
     for(const m of state.mesas){
       const e = m.entries[slot.id];
-      if(e.discount === undefined) e.discount = 0;
 
-      const prod0 = clampInt(e.qty,0,1e9);
+      // garante base
+      if(e.base === undefined || e.base === null) e.base = clampInt(state.cfg.basePerHour,0,1e9);
+
+      const base0 = clampInt(e.base,0,1e9);
       const extra0 = clampInt(e.extra,0,1e9);
       const disc0 = clampInt(e.discount,0,1e9);
-      const total0 = Math.max(0, prod0 + extra0 - disc0);
+      const total0 = Math.max(0, base0 + extra0 - disc0);
 
       const st = status(total0, slot.expected, e.breakdown, e.note);
 
@@ -475,18 +501,21 @@
       };
       duplaField.appendChild(duplaInput);
 
+      // UI: Base (somente leitura) + Extra + Desconto + Total
       const mini = document.createElement("div");
       mini.className = "miniRow";
       mini.innerHTML = `
-        <div class="field mini"><label>Produção (hora)</label></div>
+        <div class="field mini"><label>Base (preset)</label></div>
         <div class="field mini"><label>Acréscimo</label></div>
         <div class="field mini"><label>Desconto (sobrou)</label></div>
         <div class="field mini"><label>Total</label></div>
       `;
 
-      const prod = document.createElement("input");
-      prod.type="number"; prod.min="0";
-      prod.value = prod0;
+      const baseBox = document.createElement("input");
+      baseBox.type="text";
+      baseBox.readOnly = true;
+      baseBox.classList.add("mono");
+      baseBox.value = String(base0);
 
       const extra = document.createElement("input");
       extra.type="number"; extra.min="0";
@@ -501,7 +530,7 @@
       totalBox.classList.add("mono");
       totalBox.value = String(total0);
 
-      mini.children[0].appendChild(prod);
+      mini.children[0].appendChild(baseBox);
       mini.children[1].appendChild(extra);
       mini.children[2].appendChild(discount);
       mini.children[3].appendChild(totalBox);
@@ -526,9 +555,7 @@
       ta.value = e.note || "";
 
       function shouldShowJust(){
-        const t = Math.max(0,
-          clampInt(e.qty,0,1e9) + clampInt(e.extra,0,1e9) - clampInt(e.discount,0,1e9)
-        );
+        const t = getEntryTotal(e);
         if(t < slot.expected) return true;
         if(e.breakdown) return true;
         if((e.note||"").trim()) return true;
@@ -536,11 +563,11 @@
       }
 
       function refresh(all=true){
-        e.qty = clampInt(prod.value,0,1e9);
+        // base é presetada; não edita aqui
         e.extra = clampInt(extra.value,0,1e9);
         e.discount = clampInt(discount.value,0,1e9);
 
-        const t = Math.max(0, e.qty + e.extra - e.discount);
+        const t = getEntryTotal(e);
         totalBox.value = String(t);
 
         const st2 = status(t, slot.expected, e.breakdown, e.note);
@@ -554,7 +581,6 @@
         if(all) renderSummary();
       }
 
-      prod.oninput = () => refresh(true);
       extra.oninput = () => refresh(true);
       discount.oninput = () => refresh(true);
 
@@ -598,8 +624,7 @@
     for(const m of state.mesas){
       let totalDia=0;
       for(const sl of state.slots){
-        const e = m.entries[sl.id] || {qty:0,extra:0,discount:0,breakdown:false,note:""};
-        if(e.discount===undefined) e.discount = 0;
+        const e = m.entries[sl.id] || {base:state.cfg.basePerHour, extra:0, discount:0, breakdown:false, note:""};
         totalDia += getEntryTotal(e);
       }
       totalGeral += totalDia;
@@ -666,7 +691,7 @@
     if(lead)   lines.push(`👤 Frente de linha: ${lead}`);
 
     lines.push(`🕒 Período: ${cfg.startTime}–${cfg.endTime}   |   🍽️ Almoço: ${cfg.lunchStart}–${cfg.lunchEnd}`);
-    lines.push(`🎯 Meta por hora: ${cfg.targetPerHour}   |   ⏱️ Horários: ${state.slots.length}   |   🧵 Mesas: ${state.mesas.length}`);
+    lines.push(`🎯 Meta por hora: ${cfg.targetPerHour}   |   📦 Base por hora: ${cfg.basePerHour}   |   ⏱️ Horários: ${state.slots.length}   |   🧵 Mesas: ${state.mesas.length}`);
     lines.push(`📅 Meta do dia (por mesa): ${metaDiaPorMesa}`);
     lines.push(sep);
     lines.push("");
@@ -679,13 +704,12 @@
       lines.push("");
 
       for(const m of state.mesas){
-        const e = m.entries[sl.id] || {qty:0, extra:0, discount:0, breakdown:false, note:""};
-        if(e.discount === undefined) e.discount = 0;
+        const e = m.entries[sl.id] || {base:cfg.basePerHour, extra:0, discount:0, breakdown:false, note:""};
 
-        const prod = clampInt(e.qty,0,1e9);
+        const base = clampInt(e.base ?? cfg.basePerHour,0,1e9);
         const extra = clampInt(e.extra,0,1e9);
         const disc = clampInt(e.discount,0,1e9);
-        const total = Math.max(0, prod + extra - disc);
+        const total = Math.max(0, base + extra - disc);
 
         const below = total < sl.expected;
         const note = String(e.note || "").trim();
@@ -698,7 +722,7 @@
         const dupla = (m.dupla || "—").trim();
 
         lines.push(`• Mesa ${m.mesaNum} — ${dupla}`);
-        lines.push(`  Produção: ${prod}   |   Acréscimo: ${extra}   |   Desconto: ${disc}   |   Total: ${total}`);
+        lines.push(`  Base: ${base}   |   Acréscimo: ${extra}   |   Desconto: ${disc}   |   Total: ${total}`);
         lines.push(`  Meta: ${sl.expected}   |   Status: ${st}`);
 
         if(below && justified){
@@ -748,8 +772,12 @@
       state.info.sectorName = $("sectorName").value;
       state.info.lineLeadName = $("lineLeadName").value;
 
-      state.cfg = readCfgInputs();
-      ensureSlots();
+      const newCfg = readCfgInputs();
+      state.cfg = newCfg;
+
+      // atualiza slots/entries sem destruir o que já foi lançado
+      ensureSlotsAndEntries();
+
       save();
       renderAll();
     }catch(err){
@@ -778,12 +806,11 @@
 
   // events
   $("btnApply").onclick = applyCfg;
-  $("btnAddMesa").onclick = () => { ensureSlots(); addMesa(); };
+  $("btnAddMesa").onclick = () => { ensureSlotsAndEntries(); addMesa(); };
   $("btnPrev").onclick = () => stepSlot(-1);
   $("btnNext").onclick = () => stepSlot(1);
 
   $("btnExport").onclick = async () => {
-    // atualiza info antes de exportar
     state.info = state.info || {};
     state.info.sectorName = $("sectorName").value;
     state.info.lineLeadName = $("lineLeadName").value;
@@ -798,7 +825,7 @@
     if(!confirm("Apagar tudo?")) return;
     state = defaultState();
     syncInputs();
-    try{ ensureSlots(); }catch{}
+    try{ ensureSlotsAndEntries(); }catch{}
     renderAll();
   };
 
@@ -816,7 +843,7 @@
 
   // init
   syncInputs();
-  try{ ensureSlots(); }catch{}
+  try{ ensureSlotsAndEntries(); }catch{}
   renderAll();
 })();
 </script>
