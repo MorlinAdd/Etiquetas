@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Etiquetas — POR HORA (Mobile)</title>
+  <title>Controle de Etiquetas — Por Hora</title>
   <style>
     :root{
       --bg:#0f1115; --card:#151924; --line:#2a3142;
@@ -26,7 +26,7 @@
       backdrop-filter: blur(10px);
       border-bottom:1px solid var(--line);
     }
-    .wrap{max-width:860px;margin:0 auto;}
+    .wrap{max-width:920px;margin:0 auto;}
     h1{font-size:16px;margin:0 0 6px;}
     .sub{font-size:12px;color:var(--muted);line-height:1.35;}
 
@@ -132,16 +132,15 @@
     .toggleRow input{width:auto; transform: scale(1.2);}
     .hidden{display:none !important;}
 
-    .footer{padding:0 12px 18px;color:var(--muted);font-size:12px;max-width:860px;margin:0 auto;}
+    .footer{padding:0 12px 18px;color:var(--muted);font-size:12px;max-width:920px;margin:0 auto;}
   </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>Controle de Etiquetas — POR HORA</h1>
+    <h1>Controle de Etiquetas — Por Hora</h1>
     <div class="sub">
-      Escolha o <b>horário</b> e lance a produção de cada mesa naquele horário.
-      (Produção + Acréscimo = Total da hora)
+      Total da hora = <b>Produção + Acréscimo − Desconto</b>. Se ficar abaixo da meta e houver motivo, justifique.
     </div>
   </div>
 </header>
@@ -149,17 +148,30 @@
 <div class="grid wrap">
   <section class="card">
     <div class="head">
-      <strong>Configuração + Horário</strong>
+      <strong>Informações + Configuração</strong>
       <span class="pill" id="pillInfo">0 mesas • 0 horários</span>
     </div>
     <div class="content">
+      <div class="row">
+        <div class="field">
+          <label>Nome do Setor</label>
+          <input id="sectorName" type="text" placeholder="Ex.: Costura / Etiquetas" />
+        </div>
+        <div class="field">
+          <label>Nome da Frente de Linha</label>
+          <input id="lineLeadName" type="text" placeholder="Ex.: Frente 1 / Líder: João" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
       <div class="row">
         <div class="field">
           <label>Horário (para editar agora)</label>
           <select id="slotPicker"></select>
         </div>
         <div class="field">
-          <label>Meta por hora</label>
+          <label>Meta por hora (pode ser 100, 140, etc.)</label>
           <input id="targetPerHour" type="number" min="0" value="100"/>
         </div>
       </div>
@@ -200,14 +212,14 @@
       </div>
 
       <div class="hint">
-        Dica: use “Hora anterior / Próxima hora” pra lançar rápido sem ficar procurando no seletor.
+        Dica: use “Hora anterior / Próxima hora” pra lançar rápido no celular.
       </div>
     </div>
   </section>
 
   <section class="card">
     <div class="head">
-      <strong id="workTitle">Lançamento do horário</strong>
+      <strong>Lançamento do horário</strong>
       <span class="pill" id="pillWork">Meta: 100</span>
     </div>
     <div class="content" id="workArea"></div>
@@ -228,7 +240,7 @@
 
 <script>
 (() => {
-  const LS_KEY = "etiquetas_mobile_porhora_v1";
+  const LS_KEY = "etiquetas_mobile_porhora_v2_discount_setor_frente";
   const $ = (id)=>document.getElementById(id);
 
   function clampInt(v,min=0,max=1e9){
@@ -287,6 +299,10 @@
 
   function defaultState(){
     return {
+      info:{
+        sectorName:"",
+        lineLeadName:""
+      },
       cfg:{
         startTime:"07:00", endTime:"17:05",
         lunchStart:"12:00", lunchEnd:"13:00",
@@ -309,6 +325,13 @@
   let state = load() || defaultState();
   function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
 
+  function getEntryTotal(e){
+    const prod = clampInt(e.qty,0,1e9);
+    const extra = clampInt(e.extra,0,1e9);
+    const disc = clampInt(e.discount,0,1e9);
+    return Math.max(0, prod + extra - disc);
+  }
+
   function ensureSlots(){
     state.slots = buildSlots(state.cfg);
     if(!state.selectedSlotId || !state.slots.some(s=>s.id===state.selectedSlotId)){
@@ -317,13 +340,19 @@
     for(const m of state.mesas){
       for(const sl of state.slots){
         if(!m.entries[sl.id]){
-          m.entries[sl.id] = { qty:0, extra:0, breakdown:false, note:"" };
+          m.entries[sl.id] = { qty:0, extra:0, discount:0, breakdown:false, note:"" };
+        }else{
+          const e = m.entries[sl.id];
+          if(e.discount === undefined) e.discount = 0;
         }
       }
     }
   }
 
-  function syncCfgInputs(){
+  function syncInputs(){
+    $("sectorName").value = state.info?.sectorName || "";
+    $("lineLeadName").value = state.info?.lineLeadName || "";
+
     $("startTime").value = state.cfg.startTime;
     $("endTime").value = state.cfg.endTime;
     $("lunchStart").value = state.cfg.lunchStart;
@@ -331,6 +360,7 @@
     $("targetPerHour").value = state.cfg.targetPerHour;
     $("proportionalLast").value = state.cfg.proportionalLast;
   }
+
   function readCfgInputs(){
     return {
       startTime:$("startTime").value.trim(),
@@ -358,7 +388,7 @@
       entries:{}
     };
     for(const sl of state.slots){
-      mesa.entries[sl.id] = { qty:0, extra:0, breakdown:false, note:"" };
+      mesa.entries[sl.id] = { qty:0, extra:0, discount:0, breakdown:false, note:"" };
     }
     state.mesas.push(mesa);
     save();
@@ -377,6 +407,9 @@
     }
     sp.onchange = () => { state.selectedSlotId=sp.value; save(); renderWork(); };
   }
+
+  function divider(){ const d=document.createElement("div"); d.className="divider"; return d; }
+  function helpNote(text){ const d=document.createElement("div"); d.className="hint"; d.textContent=text; return d; }
 
   function renderWork(){
     const area = $("workArea");
@@ -401,13 +434,18 @@
     head.className = "pill";
     head.innerHTML = `Editando horário: <span class="mono">${slot.label}</span> • Meta: <span class="mono">${slot.expected}</span>`;
     area.appendChild(head);
-
     area.appendChild(divider());
 
     for(const m of state.mesas){
       const e = m.entries[slot.id];
-      const total = clampInt(e.qty,0,1e9)+clampInt(e.extra,0,1e9);
-      const st = status(total, slot.expected, e.breakdown, e.note);
+      if(e.discount === undefined) e.discount = 0;
+
+      const prod0 = clampInt(e.qty,0,1e9);
+      const extra0 = clampInt(e.extra,0,1e9);
+      const disc0 = clampInt(e.discount,0,1e9);
+      const total0 = Math.max(0, prod0 + extra0 - disc0);
+
+      const st = status(total0, slot.expected, e.breakdown, e.note);
 
       const card = document.createElement("div");
       card.className = "mesaCard";
@@ -442,25 +480,31 @@
       mini.innerHTML = `
         <div class="field mini"><label>Produção (hora)</label></div>
         <div class="field mini"><label>Acréscimo</label></div>
+        <div class="field mini"><label>Desconto (sobrou)</label></div>
         <div class="field mini"><label>Total</label></div>
       `;
 
       const prod = document.createElement("input");
       prod.type="number"; prod.min="0";
-      prod.value = e.qty ?? 0;
+      prod.value = prod0;
 
       const extra = document.createElement("input");
       extra.type="number"; extra.min="0";
-      extra.value = e.extra ?? 0;
+      extra.value = extra0;
+
+      const discount = document.createElement("input");
+      discount.type="number"; discount.min="0";
+      discount.value = disc0;
 
       const totalBox = document.createElement("input");
       totalBox.type="text"; totalBox.readOnly=true;
       totalBox.classList.add("mono");
-      totalBox.value = String(total);
+      totalBox.value = String(total0);
 
       mini.children[0].appendChild(prod);
       mini.children[1].appendChild(extra);
-      mini.children[2].appendChild(totalBox);
+      mini.children[2].appendChild(discount);
+      mini.children[3].appendChild(totalBox);
 
       const just = document.createElement("div");
       just.className = "justBox";
@@ -482,7 +526,9 @@
       ta.value = e.note || "";
 
       function shouldShowJust(){
-        const t = clampInt(e.qty,0,1e9)+clampInt(e.extra,0,1e9);
+        const t = Math.max(0,
+          clampInt(e.qty,0,1e9) + clampInt(e.extra,0,1e9) - clampInt(e.discount,0,1e9)
+        );
         if(t < slot.expected) return true;
         if(e.breakdown) return true;
         if((e.note||"").trim()) return true;
@@ -492,8 +538,9 @@
       function refresh(all=true){
         e.qty = clampInt(prod.value,0,1e9);
         e.extra = clampInt(extra.value,0,1e9);
-        const t = e.qty + e.extra;
+        e.discount = clampInt(discount.value,0,1e9);
 
+        const t = Math.max(0, e.qty + e.extra - e.discount);
         totalBox.value = String(t);
 
         const st2 = status(t, slot.expected, e.breakdown, e.note);
@@ -509,6 +556,8 @@
 
       prod.oninput = () => refresh(true);
       extra.oninput = () => refresh(true);
+      discount.oninput = () => refresh(true);
+
       chk.onchange = () => { e.breakdown = chk.checked; refresh(true); };
       ta.oninput = () => { e.note = ta.value; refresh(false); };
 
@@ -516,6 +565,7 @@
 
       const actions = document.createElement("div");
       actions.className = "btns";
+
       const btnRemove = document.createElement("button");
       btnRemove.className = "danger";
       btnRemove.textContent = "Remover mesa";
@@ -526,6 +576,7 @@
         save();
         renderAll();
       };
+
       actions.appendChild(btnRemove);
 
       card.appendChild(top);
@@ -540,9 +591,6 @@
     area.appendChild(helpNote("Troque o horário no seletor (ou use os botões) para editar outra hora."));
   }
 
-  function divider(){ const d=document.createElement("div"); d.className="divider"; return d; }
-  function helpNote(text){ const d=document.createElement("div"); d.className="hint"; d.textContent=text; return d; }
-
   function computeSummary(){
     const metaDiaPorMesa = state.slots.reduce((a,s)=>a+s.expected,0);
     let totalGeral=0;
@@ -550,8 +598,9 @@
     for(const m of state.mesas){
       let totalDia=0;
       for(const sl of state.slots){
-        const e = m.entries[sl.id] || {qty:0,extra:0,breakdown:false,note:""};
-        totalDia += clampInt(e.qty,0,1e9)+clampInt(e.extra,0,1e9);
+        const e = m.entries[sl.id] || {qty:0,extra:0,discount:0,breakdown:false,note:""};
+        if(e.discount===undefined) e.discount = 0;
+        totalDia += getEntryTotal(e);
       }
       totalGeral += totalDia;
       perMesa.push({mesaNum:m.mesaNum, dupla:m.dupla||"—", totalDia});
@@ -575,7 +624,6 @@
     meta.className="pill";
     meta.innerHTML = `Meta do dia por mesa: <span class="mono">${sum.metaDiaPorMesa}</span>`;
     area.appendChild(meta);
-
     area.appendChild(divider());
 
     for(const m of sum.perMesa){
@@ -596,87 +644,92 @@
 
     const hint=document.createElement("div");
     hint.className="hint";
-    hint.textContent="Para ver ‘quantos fez em cada hora’, use Exportar: ele gera o relatório hora a hora.";
+    hint.textContent="Para ver detalhado hora a hora, use Exportar (copiar) — sai bem organizado.";
     area.appendChild(hint);
   }
 
- function exportText(){
-  const sum = computeSummary();
+  function exportText(){
+    const sep = "────────────────────────────────";
+    const lines = [];
 
-  const sep = "────────────────────────────────";
-  const lines = [];
+    const cfg = state.cfg;
+    const sector = (state.info?.sectorName || "").trim();
+    const lead = (state.info?.lineLeadName || "").trim();
 
-  const cfg = state.cfg;
+    const metaDiaPorMesa = state.slots.reduce((a,s)=>a+s.expected,0);
+    const sum = computeSummary();
 
-  const metaDiaPorMesa = state.slots.reduce((a,s)=>a+s.expected,0);
+    lines.push("📌 RELATÓRIO — ETIQUETAS (POR HORA)");
+    lines.push(sep);
 
-  lines.push("📌 RELATÓRIO — ETIQUETAS (POR HORA)");
-  lines.push(sep);
-  lines.push(`🕒 Período: ${cfg.startTime}–${cfg.endTime}   |   🍽️ Almoço: ${cfg.lunchStart}–${cfg.lunchEnd}`);
-  lines.push(`🎯 Meta por hora: ${cfg.targetPerHour}   |   ⏱️ Horários: ${state.slots.length}   |   🧵 Mesas: ${state.mesas.length}`);
-  lines.push(`📅 Meta do dia (por mesa): ${metaDiaPorMesa}`);
-  lines.push(sep);
-  lines.push("");
+    if(sector) lines.push(`🏷️ Setor: ${sector}`);
+    if(lead)   lines.push(`👤 Frente de linha: ${lead}`);
 
-  // ====== HORA A HORA ======
-  lines.push("🧾 PRODUÇÃO HORA A HORA");
-  lines.push(sep);
-
-  for(const sl of state.slots){
-    lines.push(`⏰ ${sl.label}   (Meta: ${sl.expected})`);
+    lines.push(`🕒 Período: ${cfg.startTime}–${cfg.endTime}   |   🍽️ Almoço: ${cfg.lunchStart}–${cfg.lunchEnd}`);
+    lines.push(`🎯 Meta por hora: ${cfg.targetPerHour}   |   ⏱️ Horários: ${state.slots.length}   |   🧵 Mesas: ${state.mesas.length}`);
+    lines.push(`📅 Meta do dia (por mesa): ${metaDiaPorMesa}`);
+    lines.push(sep);
     lines.push("");
 
-    for(const m of state.mesas){
-      const e = m.entries[sl.id] || {qty:0, extra:0, breakdown:false, note:""};
-      const prod = clampInt(e.qty,0,1e9);
-      const extra = clampInt(e.extra,0,1e9);
-      const total = prod + extra;
+    lines.push("🧾 PRODUÇÃO HORA A HORA");
+    lines.push(sep);
 
-      const below = total < sl.expected;
-      const note = String(e.note || "").trim();
-      const justified = !!e.breakdown || note.length > 0;
+    for(const sl of state.slots){
+      lines.push(`⏰ ${sl.label}   (Meta: ${sl.expected})`);
+      lines.push("");
 
-      let status = "✅ OK";
-      if(below && justified) status = "🟡 ABAIXO (JUST.)";
-      else if(below && !justified) status = "🔴 ABAIXO (SEM JUST.)";
+      for(const m of state.mesas){
+        const e = m.entries[sl.id] || {qty:0, extra:0, discount:0, breakdown:false, note:""};
+        if(e.discount === undefined) e.discount = 0;
 
-      const dupla = (m.dupla || "—").trim();
+        const prod = clampInt(e.qty,0,1e9);
+        const extra = clampInt(e.extra,0,1e9);
+        const disc = clampInt(e.discount,0,1e9);
+        const total = Math.max(0, prod + extra - disc);
 
-      // Linha principal (bem legível)
-      lines.push(`• Mesa ${m.mesaNum} — ${dupla}`);
-      lines.push(`  Produção: ${prod}   |   Acréscimo: ${extra}   |   Total: ${total}`);
-      lines.push(`  Meta: ${sl.expected}   |   Status: ${status}`);
+        const below = total < sl.expected;
+        const note = String(e.note || "").trim();
+        const justified = !!e.breakdown || note.length > 0;
 
-      if(below && justified){
-        if(note){
-          lines.push(`  Motivo: ${note}`);
-        } else if(e.breakdown){
-          lines.push(`  Motivo: Máquina quebrou / mecânico`);
+        let st = "✅ OK";
+        if(below && justified) st = "🟡 ABAIXO (JUST.)";
+        else if(below && !justified) st = "🔴 ABAIXO (SEM JUST.)";
+
+        const dupla = (m.dupla || "—").trim();
+
+        lines.push(`• Mesa ${m.mesaNum} — ${dupla}`);
+        lines.push(`  Produção: ${prod}   |   Acréscimo: ${extra}   |   Desconto: ${disc}   |   Total: ${total}`);
+        lines.push(`  Meta: ${sl.expected}   |   Status: ${st}`);
+
+        if(below && justified){
+          if(note){
+            lines.push(`  Motivo: ${note}`);
+          } else if(e.breakdown){
+            lines.push(`  Motivo: Máquina quebrou / mecânico`);
+          }
         }
+
+        lines.push("");
       }
 
-      lines.push(""); // espaço entre mesas
+      lines.push(sep);
+    }
+
+    lines.push("");
+    lines.push("📊 TOTAL DO DIA POR MESA");
+    lines.push(sep);
+
+    for(const m of sum.perMesa){
+      lines.push(`• Mesa ${m.mesaNum} — ${m.dupla}`);
+      lines.push(`  Total do dia: ${m.totalDia}`);
+      lines.push("");
     }
 
     lines.push(sep);
+    lines.push(`🏁 TOTAL GERAL DO DIA: ${sum.totalGeral}`);
+
+    return lines.join("\n");
   }
-
-  // ====== TOTAL POR MESA ======
-  lines.push("");
-  lines.push("📊 TOTAL DO DIA POR MESA");
-  lines.push(sep);
-
-  for(const m of sum.perMesa){
-    lines.push(`• Mesa ${m.mesaNum} — ${m.dupla}`);
-    lines.push(`  Total do dia: ${m.totalDia}`);
-    lines.push("");
-  }
-
-  lines.push(sep);
-  lines.push(`🏁 TOTAL GERAL DO DIA: ${sum.totalGeral}`);
-
-  return lines.join("\n");
-}
 
   async function copyToClipboard(text){
     if(navigator.clipboard?.writeText){
@@ -691,6 +744,10 @@
 
   function applyCfg(){
     try{
+      state.info = state.info || {};
+      state.info.sectorName = $("sectorName").value;
+      state.info.lineLeadName = $("lineLeadName").value;
+
       state.cfg = readCfgInputs();
       ensureSlots();
       save();
@@ -719,12 +776,19 @@
     save();
   }
 
+  // events
   $("btnApply").onclick = applyCfg;
-  $("btnAddMesa").onclick = addMesa;
+  $("btnAddMesa").onclick = () => { ensureSlots(); addMesa(); };
   $("btnPrev").onclick = () => stepSlot(-1);
   $("btnNext").onclick = () => stepSlot(1);
 
   $("btnExport").onclick = async () => {
+    // atualiza info antes de exportar
+    state.info = state.info || {};
+    state.info.sectorName = $("sectorName").value;
+    state.info.lineLeadName = $("lineLeadName").value;
+    save();
+
     const txt = exportText();
     await copyToClipboard(txt);
     alert("Relatório copiado! Cole no WhatsApp/Word.");
@@ -733,13 +797,25 @@
   $("btnReset").onclick = () => {
     if(!confirm("Apagar tudo?")) return;
     state = defaultState();
-    syncCfgInputs();
+    syncInputs();
     try{ ensureSlots(); }catch{}
     renderAll();
   };
 
+  // autosave info fields
+  $("sectorName").addEventListener("input", () => {
+    state.info = state.info || {};
+    state.info.sectorName = $("sectorName").value;
+    save();
+  });
+  $("lineLeadName").addEventListener("input", () => {
+    state.info = state.info || {};
+    state.info.lineLeadName = $("lineLeadName").value;
+    save();
+  });
+
   // init
-  syncCfgInputs();
+  syncInputs();
   try{ ensureSlots(); }catch{}
   renderAll();
 })();
